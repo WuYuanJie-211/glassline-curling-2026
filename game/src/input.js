@@ -1,15 +1,17 @@
 import { SWEEP, clamp } from './config.js';
+import { worldOf } from './arena-render.js';
 
 export function createInput(canvas, onChange, onDeliver) {
   const state = { aim: { x: 0, y: 0 }, weight: 0.44, turn: 1, called: 1, mask: 0, charging: false, keys: new Set() };
   const aimFromEvent = event => {
     const rect = canvas.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width * 1280, y = (event.clientY - rect.top) / rect.height * 800;
-    state.aim = { x: clamp((x - 160) / 109, -1.9, 1.9), y: clamp((y - 29) / 109 - 15.65, -15.65, 3), radius: .26 };
+    const target = worldOf(x, y);
+    state.aim = { x: clamp(target.x, -2.2, 2.2), y: clamp(target.y, -15.65, 3), radius: .26 };
     onChange(state);
   };
   canvas.addEventListener('mousemove', aimFromEvent);
-  canvas.addEventListener('mousedown', event => { if (event.button === 0) { state.charging = true; state.weight = .2; onChange(state); } });
+  canvas.addEventListener('mousedown', event => { if (event.button === 0) { state.charging = true; state.weight = .2; state.chargeStarted = performance.now(); onChange(state); } });
   window.addEventListener('mouseup', event => { if (event.button === 0 && state.charging) { state.charging = false; onDeliver({ ...state }); } });
   canvas.addEventListener('click', event => {
     const rect = canvas.getBoundingClientRect(), x = (event.clientX - rect.left) / rect.width * 1280, y = (event.clientY - rect.top) / rect.height * 800;

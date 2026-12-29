@@ -6,6 +6,7 @@ import { createInput } from './input.js';
 import { drawBottomHud, drawBroadcast, drawMiniHud, drawSkipStrip } from './hud.js';
 import { nextEnd, startDelivery, tickDelivery } from './rules.js';
 import { replayFrames } from './replay.js';
+import { tickWorld } from './physics.js';
 
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
@@ -23,8 +24,15 @@ let match = finalsCheckpoint();
 match.world.hall = match.world.hall;
 let puzzle = PUZZLES[state.puzzle] ?? PUZZLES[4];
 if (state.view === 'puzzle' || state.view === 'replay') {
-  match = solveDemo(puzzle);
-  state.replay = match.last ? replayFrames(match.last) : null;
+  if (state.puzzle === 4) {
+    match = puzzleMatch(puzzle);
+    startDelivery(match, puzzle.control);
+    while (match.world.tick < 342) tickWorld(match.world, 0);
+    state.replay = { position: .62, duration: 550 };
+  } else {
+    match = solveDemo(puzzle);
+    state.replay = match.last ? replayFrames(match.last) : null;
+  }
 }
 if (state.view === 'match') {
   startDelivery(match, FINALS_SHOT);
@@ -58,6 +66,12 @@ function interact(event) {
 }
 window.addEventListener('keydown', interact);
 canvas.addEventListener('dblclick', event => { if (event.clientX > 690 && event.clientY > 620) loadPuzzle((state.puzzle + 1) % PUZZLES.length); });
+canvas.addEventListener('click', event => {
+  if (state.view !== 'halls') return;
+  const x = event.clientX / canvas.getBoundingClientRect().width * 1280;
+  if (x < 42 + 570) state.hall = 'oslo';
+  else if (x < 42 + 606 + 570) state.hall = 'sapporo';
+});
 
 function render() {
   if (state.view === 'halls') {
@@ -68,15 +82,16 @@ function render() {
   if (state.view === 'puzzle' || state.view === 'replay') {
     const replay = state.replay ? { position: state.replayPosition, duration: state.replay.duration } : null;
     renderPuzzle(ctx, puzzle, replay, match);
-    drawMiniHud(ctx, puzzle, state);
+    drawBottomHud(ctx, match, state);
     return;
   }
-  renderMatch(ctx, match, { aim: state.aim, hero: true, measure: state.view === 'measure', heat: state.view === 'measure' });
+  renderMatch(ctx, match, { aim: state.aim, hero: state.view !== 'measure', measure: state.view === 'measure', heat: state.view === 'measure' });
   drawBroadcast(ctx, match, state);
   drawBottomHud(ctx, match, state);
 }
 
 function update() {
+  if (input.charging) state.weight = Math.min(1, .2 + (performance.now() - input.chargeStarted) / 1800);
   if (match.stage === 'slide') {
     const sweep = state.view === 'match' ? state.mask : (puzzle.sweep ?? 0);
     if (tickDelivery(match, sweep)) {
