@@ -29,11 +29,11 @@ export function enforceFreeGuard(before, world, team, number) {
 
 export function newMatch({
   hall = 'oslo', hammer = 'red', end = 1, scores = { red: 0, gold: 0 },
-  delivered = 0, stones, glaze, history = [], paths = [],
+  delivered = 0, stones, glaze, history = [], paths = [], ends = 4,
 } = {}) {
   return {
     world: createWorld(hallById(hall), stones, glaze), hammer, end, scores: { ...scores },
-    delivered, history: [...history], paths: [...paths], stage: 'ready', notice: '',
+    delivered, ends: ends === 8 ? 8 : 4, extra: false, history: [...history], paths: [...paths], stage: 'ready', notice: '',
     current: null, last: null, winner: null,
   };
 }
@@ -64,9 +64,12 @@ export function finishEnd(match) {
     match.hammer = other(result.team);
   }
   match.stage = 'end';
-  if (match.end >= 4 && match.scores.red !== match.scores.gold) {
+  if (match.end >= match.ends && match.scores.red !== match.scores.gold) {
     match.winner = match.scores.red > match.scores.gold ? 'red' : 'gold';
     match.stage = 'match';
+  } else if (match.end >= match.ends && match.scores.red === match.scores.gold) {
+    match.extra = true;
+    match.notice = 'END +1 · EXTRA · HAMMER RETAINED';
   }
   match.notice = result.team ? `${result.team.toUpperCase()} SCORES ${result.points}` : 'BLANK END — HAMMER RETAINED';
 }

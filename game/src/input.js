@@ -15,14 +15,14 @@ export function createInput(canvas, onChange, onDeliver) {
   window.addEventListener('mouseup', event => { if (event.button === 0 && state.charging) { state.charging = false; onDeliver({ ...state }); } });
   canvas.addEventListener('click', event => {
     const rect = canvas.getBoundingClientRect(), x = (event.clientX - rect.left) / rect.width * 1280, y = (event.clientY - rect.top) / rect.height * 800;
-    if (y > 700 && x > 840) { const index = Math.floor((x - 840) / 65); if (index >= 0 && index < 6) { state.called = index + 1; onChange(state); } }
+    if (y > 700 && x > 780) { const index = Math.floor((x - 780) / 58); if (index >= 0 && index < 8) { state.called = index + 1; onChange(state); } }
     if (y > 690 && x > 40 && x < 260) { state.turn *= -1; onChange(state); }
   });
   window.addEventListener('keydown', event => {
     state.keys.add(event.code);
     if (event.code === 'KeyQ') state.turn = 1;
     if (event.code === 'KeyE') state.turn = -1;
-    if (/Digit[1-6]/.test(event.code)) state.called = Number(event.code.at(-1));
+    if (/Digit[1-8]/.test(event.code)) state.called = Number(event.code.at(-1));
     if (event.code === 'ArrowLeft') state.aim.x = clamp(state.aim.x - .04, -1.9, 1.9);
     if (event.code === 'ArrowRight') state.aim.x = clamp(state.aim.x + .04, -1.9, 1.9);
     if (event.code === 'ArrowUp') state.weight = clamp(state.weight + .025, 0, 1);

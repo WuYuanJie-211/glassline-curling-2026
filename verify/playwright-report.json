@@ -1,0 +1,47 @@
+{
+  "checks": {
+    "title": "GLASSLINE — every sweep carves a curved glass channel that pulls every later stone onto your line: 12 ice halls · 24 rival skips · 8 called shots · 32 puzzles · 4-div cup · 5-rock FGZ · input replay",
+    "canvas": 1,
+    "content": {
+      "halls": 12,
+      "skips": 24,
+      "calls": 8
+    },
+    "hall_oslo": "oslo",
+    "hall_sapporo": "sapporo",
+    "hall_st-moritz": "st-moritz",
+    "hall_reykjavik": "reykjavik",
+    "hall_banff": "banff",
+    "hall_edinburgh": "edinburgh",
+    "hall_innsbruck": "innsbruck",
+    "hall_kyoto": "kyoto",
+    "hall_zurich": "zurich",
+    "hall_tromso": "tromso",
+    "hall_cortina": "cortina",
+    "hall_winnipeg": "winnipeg",
+    "hallScreen": "halls",
+    "selectedHall": "sapporo",
+    "skip": "Soren Vik",
+    "call": 8,
+    "measure": "measure",
+    "ends": 8,
+    "puzzle": {
+      "view": "puzzle",
+      "index": 13,
+      "recorded": true,
+      "ticks": 501,
+      "sweeps": 4
+    },
+    "replay": "replay",
+    "consoleErrors": [],
+    "pageErrors": [],
+    "externalRequests": [],
+    "failedRequests": []
+  },
+  "counts": {
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "externalRequests": 0,
+    "failedRequests": 0
+  }
+}

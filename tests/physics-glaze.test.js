@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HALLS, SWEEP } from '../game/src/config.js';
 import { createWorld, launchStone, restStone, tickWorld } from '../game/src/physics.js';
-import { glazeUnder, polishGlaze } from '../game/src/glaze.js';
+import { glazeUnder, polishGlaze, railPull } from '../game/src/glaze.js';
 
 function run(delivery, mask = 0, sweepStart = 0, sweepEnd = 0, rocks = []) {
   const world = createWorld(HALLS[0], rocks);
@@ -42,6 +42,14 @@ test('glaze levels cap at three and ownership repaints', () => {
   polishGlaze(glaze, 0, 0, 'gold', new Set(), .25);
   assert.equal([...glaze.values()][0].team, 'gold');
   assert.equal(glazeUnder(glaze, 0, 0), 3);
+});
+
+test('rail capture pulls a shallow later stone toward the deterministic groove',()=>{
+  const glaze=new Map();polishGlaze(glaze,.16,0,'red',new Set(),.18);
+  const captured=railPull(glaze,.02,0,0,1,.9),repeat=railPull(glaze,.02,0,0,1,.9);
+  const outside=railPull(glaze,-.9,0,0,1,.9),steep=railPull(glaze,.02,0,1,0,.9);
+  assert.equal(captured.captured,true);assert.ok(captured.x>0&&captured.x<=.78);
+  assert.deepEqual(captured,repeat);assert.equal(outside.captured,false);assert.equal(steep.captured,false);
 });
 
 test('collision separates stones and records impact without overlap', () => {

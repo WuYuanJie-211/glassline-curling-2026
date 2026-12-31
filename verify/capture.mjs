@@ -1,32 +1,32 @@
-﻿import playwright from 'file:///C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.js';
-const { chromium } = playwright;
+import playwright from 'file:///C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.js';
 import sharp from 'file:///C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp/dist/index.cjs';
-import { mkdirSync, statSync } from 'node:fs';
-mkdirSync('screenshots', { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
-const errors = [], requests = [];
-page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-page.on('pageerror', error => errors.push(String(error)));
-page.on('request', request => { if (!/^http:\/\/127\.0\.0\.1:4173/.test(request.url())) requests.push(request.url()); });
-await page.goto('http://127.0.0.1:4173/index.html?view=match');
-await page.waitForTimeout(200);
-await page.screenshot({ path: 'screenshots/1-cover.png', type: 'png' });
-await page.goto('http://127.0.0.1:4173/index.html?view=halls');
-await page.waitForTimeout(100);
-await page.screenshot({ path: 'screenshots/3-halls-cup.png', type: 'png' });
-await page.goto('http://127.0.0.1:4173/index.html?view=puzzle&puzzle=4');
-await page.waitForTimeout(100); await page.screenshot({ path: 'screenshots/4-puzzle-replay.png', type: 'png' });
-await page.goto('http://127.0.0.1:4173/index.html?view=measure');
-await page.mouse.move(410, 410); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.waitForTimeout(500);
-await page.keyboard.press('KeyR'); await page.waitForTimeout(100);
-await page.screenshot({ path: 'screenshots/2-measure.png', type: 'png' });
-for (const file of ['1-cover.png', '2-measure.png', '3-halls-cup.png', '4-puzzle-replay.png']) {
-  const compressed = await sharp(`screenshots/${file}`).png({ compressionLevel: 9, palette: true, quality: 85 }).toBuffer();
-  await import('node:fs/promises').then(fs => fs.writeFile(`screenshots/${file}`, compressed));
+import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+const { chromium }=playwright, origin='http://127.0.0.1:4173';
+mkdirSync('screenshots',{recursive:true});
+const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
+const consoleErrors=[],pageErrors=[],external=[],failed=[];
+page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text());});
+page.on('pageerror',e=>pageErrors.push(String(e)));
+page.on('request',r=>{if(!r.url().startsWith(origin+'/'))external.push(r.url());});
+page.on('requestfailed',r=>failed.push(`${r.url()} ${r.failure()?.errorText}`));
+const scenes=[
+  ['1-cover.png','?view=match&hall=oslo'],
+  ['2-measure.png','?view=measure&hall=sapporo'],
+  ['3-halls-cup.png','?view=halls&hall=st-moritz'],
+  ['4-puzzle-replay.png','?view=puzzle&hall=banff&puzzle=13'],
+];
+for(const [file,query] of scenes){
+  await page.goto(`${origin}/index.html${query}`,{waitUntil:'networkidle'});
+  await page.waitForTimeout(220);
+  await page.screenshot({path:`screenshots/${file}`,type:'png'});
+  const input=await sharp(`screenshots/${file}`).png({compressionLevel:9,palette:true,quality:85}).toBuffer();
+  writeFileSync(`screenshots/${file}`,input);
 }
-console.log(JSON.stringify({
-  errors, requests,
-  sizes: Object.fromEntries(['1-cover.png', '2-measure.png', '3-halls-cup.png', '4-puzzle-replay.png'].map(file => [file, statSync(`screenshots/${file}`).size])),
-}));
+const expected=scenes.map(([file])=>file).sort();
+const actual=readdirSync('screenshots').filter(file=>file.endsWith('.png')).sort();
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error(`stale or missing screenshot files: ${actual}`);
+const metadata={consoleErrors,pageErrors,external,failed,images:Object.fromEntries(expected.map(file=>[file,{width:1280,height:800,bytes:statSync(`screenshots/${file}`).size}]))};
+writeFileSync('verify/capture-report.json',JSON.stringify(metadata,null,2));
+console.log(JSON.stringify(metadata));
 await browser.close();

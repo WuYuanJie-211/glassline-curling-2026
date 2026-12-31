@@ -1,10 +1,9 @@
 import { clamp, DT, ICE, LEVELS, SWEEP } from './config.js';
-import { cloneGlaze, glazeUnder, polishGlaze } from './glaze.js';
+import { cloneGlaze, glazeUnder, polishGlaze, railPull } from './glaze.js';
+import { resolveContacts } from './collisions.js';
 
 const REST = 0.042;
 const CURL_RESPONSE = 0.66;
-const CONTACT = ICE.stone * 2;
-const BOUNCE = 0.87;
 export const SHOT_LIMIT = 120 * 24;
 
 export function restStone(team, number, x, y) {
@@ -82,47 +81,13 @@ function integrateStone(rock, world, move) {
   }
   const drag = world.hall.friction * glaze * friction;
   const turn = world.hall.curl * rock.turn * Math.min(speed, 1.8) / (CURL_RESPONSE + speed) * glaze * move.curl;
+  const rail = railPull(world.runningGlaze ?? world.glaze, rock.x, rock.y, dx, dy, world.hall.pullStrength ?? 0.7);
   const carry = Math.max(0, speed - drag * DT);
-  rock.vx = dx * carry + (dy * turn + move.steer) * DT;
-  rock.vy = dy * carry - dx * turn * DT;
+  rock.vx = dx * carry + (dy * turn + move.steer + rail.x) * DT;
+  rock.vy = dy * carry - dx * turn * DT + rail.y * DT;
   rock.x += rock.vx * DT;
   rock.y += rock.vy * DT;
   rock.angle += rock.turn * DT * (0.3 + speed * 0.35);
-}
-
-export function resolveContacts(world) {
-  const { stones } = world;
-  for (let pass = 0; pass < 14; pass++) {
-    let corrected = false;
-    for (let i = 0; i < stones.length; i++) {
-      for (let j = i + 1; j < stones.length; j++) {
-        const a = stones[i], b = stones[j];
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance >= CONTACT - 1e-10) continue;
-        corrected = true;
-        const nx = distance > 1e-10 ? dx / distance : 1;
-        const ny = distance > 1e-10 ? dy / distance : 0;
-        const correction = (CONTACT - distance + 1e-9) * 0.5;
-        a.x -= nx * correction;
-        a.y -= ny * correction;
-        b.x += nx * correction;
-        b.y += ny * correction;
-        const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-        if (closing <= 0) continue;
-        const impulse = (1 + BOUNCE) * closing * 0.5;
-        a.vx -= nx * impulse;
-        a.vy -= ny * impulse;
-        b.vx += nx * impulse;
-        b.vy += ny * impulse;
-        if (closing > 0.13) world.impacts.push({
-          tick: world.tick, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
-          a: a.id, b: b.id, vectors: [[a.x, a.y, a.vx, a.vy], [b.x, b.y, b.vx, b.vy]],
-        });
-      }
-    }
-    if (!corrected) break;
-  }
 }
 
 export function offSheet(rock) {

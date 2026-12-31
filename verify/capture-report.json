@@ -1,0 +1,28 @@
+{
+  "consoleErrors": [],
+  "pageErrors": [],
+  "external": [],
+  "failed": [],
+  "images": {
+    "1-cover.png": {
+      "width": 1280,
+      "height": 800,
+      "bytes": 83777
+    },
+    "2-measure.png": {
+      "width": 1280,
+      "height": 800,
+      "bytes": 89781
+    },
+    "3-halls-cup.png": {
+      "width": 1280,
+      "height": 800,
+      "bytes": 30689
+    },
+    "4-puzzle-replay.png": {
+      "width": 1280,
+      "height": 800,
+      "bytes": 64539
+    }
+  }
+}

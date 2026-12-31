@@ -1,26 +1,9 @@
 import { clamp, DT, ICE, other, SWEEP } from './config.js';
 import { createWorld, launchStone, SHOT_LIMIT, tickWorld } from './physics.js';
 import { buttonDistance, enforceFreeGuard, inFreeGuard, measureHouse, nextTeam, scoreHouse } from './rules.js';
-
-export const SKIPS = [
-  { name: 'Mara Kerr', code: 'MK', style: 'Guard builder', color: '#d05e59', order: [2, 6, 1, 3, 4, 5], bias: 0.71, sweep: SWEEP.left },
-  { name: 'Soren Vik', code: 'SV', style: 'Power hitter', color: '#de9364', order: [4, 5, 1, 6, 3, 2], bias: 0.62, sweep: 0 },
-  { name: 'Aya Mori', code: 'AM', style: 'Glaze rider', color: '#479ba9', order: [1, 6, 3, 2, 5, 4], bias: 0.44, sweep: SWEEP.burn },
-  { name: 'Liv Nystad', code: 'LN', style: 'Freeze specialist', color: '#9365b9', order: [3, 2, 1, 6, 5, 4], bias: 0.58, sweep: SWEEP.right },
-  { name: 'Ivo Senn', code: 'IS', style: 'Double hunter', color: '#bf7442', order: [5, 4, 6, 1, 3, 2], bias: 0.66, sweep: 0 },
-  { name: 'Nia Roy', code: 'NR', style: 'Last-rock draw', color: '#8d9657', order: [1, 3, 2, 4, 6, 5], bias: 0.90, sweep: SWEEP.burn },
-  { name: 'Edda Holm', code: 'EH', style: 'Raise artist', color: '#5e83b3', order: [6, 2, 3, 1, 5, 4], bias: 0.63, sweep: SWEEP.left },
-  { name: 'Ren Ito', code: 'RI', style: 'Roll and hide', color: '#bf627f', order: [4, 3, 2, 5, 1, 6], bias: 0.68, sweep: SWEEP.right },
-];
-
-export const CALLS = [
-  { id: 1, name: 'DRAW', zone: 'DRAW', weight: 0.445, drill: 'Die near the button' },
-  { id: 2, name: 'GUARD', zone: 'GUARD', weight: 0.312, drill: 'Screen the house' },
-  { id: 3, name: 'FREEZE', zone: 'DRAW', weight: 0.422, drill: 'Rest against a rock' },
-  { id: 4, name: 'HIT & ROLL', zone: 'HIT', weight: 0.69, drill: 'Clip a shoulder and roll away' },
-  { id: 5, name: 'DOUBLE', zone: 'PEEL', weight: 0.91, drill: 'Transfer through two rocks' },
-  { id: 6, name: 'RAISE', zone: 'HIT', weight: 0.60, drill: 'Promote your own rock' },
-];
+import { SKIPS } from './content-skips.js';
+import { CALLS } from './content-calls.js';
+export { SKIPS, CALLS };
 
 export function callTarget(id, stones, team) {
   const order = measureHouse(stones);
@@ -40,6 +23,8 @@ export function callTarget(id, stones, team) {
       return { x: front?.x ?? 0.32, y: front?.y ?? -1.3, radius: 0.26, first: front?.id, second: back };
     }
     case 6: return { x: friend?.x ?? -0.55, y: friend?.y ?? -2.2, radius: 0.23, first: friend?.id };
+    case 7: return { x: (rival?.x ?? 0.3) * .7, y: (rival?.y ?? .2) - .28, radius: .24, first: rival?.id };
+    case 8: return { x: rival?.x ?? .35, y: (rival?.y ?? .2) - .44, radius: .2, first: rival?.id };
     default: return { x: 0, y: 0, radius: 0.24 };
   }
 }
@@ -81,10 +66,11 @@ function valueShot(world, original, shot, target) {
     }
     case 4: return value + removedRivals * 1.45 + (contact && own ? 1.3 + Math.min(0.8, Math.abs(own.x - target.x)) : 0);
     case 5: return value + removedRivals * 1.95 + (removedRivals > 1 ? 2.3 : 0);
-    default: {
+    case 6: {
       const raised = world.stones.find(rock => rock.id === target.first);
       return value + (contact && raised ? 2.2 + Math.max(0, target.y * -1 - buttonDistance(raised)) : -1);
     }
+    default: return value + (own ? 1.4 - Math.hypot(own.x - target.x, own.y - target.y) : -2);
   }
 }
 
@@ -106,7 +92,10 @@ export function chooseShot(match, skip) {
           const shot = { aim, weight, turn, team, number, called };
           const sweep = called < 4 ? skip.sweep : 0;
           const result = simulate(match, shot, sweep);
+          const skill = called === 1 || called === 2 ? skip.guard : called === 3 ? skip.freeze :
+            called === 8 ? skip.glazeSteal : called > 3 ? skip.hit : skip.clutch;
           const value = valueShot(result, stones, shot, target) - rank * skip.bias
+            + skill * .85
             + (called === 1 && match.delivered === 15 ? 1.5 : 0);
           if (!best || value > best.value) best = { ...shot, policy: sweep, value };
         }

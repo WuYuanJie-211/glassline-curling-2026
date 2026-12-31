@@ -28,3 +28,23 @@ export function polishGlaze(glaze, x, y, team, visited, memory) {
 export function glazeUnder(glaze, x, y) {
   return glaze.get(keyOf(indexOf(x), indexOf(y)))?.level ?? 0;
 }
+
+// A channel's centerline follows the sheet axis through each engraved cell.
+// Attraction is deliberately bounded and deterministic so a stone gently
+// catches a nearby rail without jumping across a cell or tunneling.
+export function railPull(glaze, x, y, dx, dy, strength = 0.7) {
+  let best = null;
+  for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) {
+    const ix = indexOf(x) + ox, iy = indexOf(y) + oy;
+    const cell = glaze.get(keyOf(ix, iy));
+    if (!cell?.level) continue;
+    const cx = (ix + 0.5) * CELL, cy = (iy + 0.5) * CELL;
+    const lateral = cx - x, distance = Math.abs(lateral);
+    if (distance > 0.30 || Math.abs(dy) < 0.82) continue;
+    if (!best || distance < best.distance) best = { lateral, distance, level: cell.level };
+  }
+  if (!best) return { x: 0, y: 0, captured: false };
+  const attraction = Math.sign(best.lateral) * Math.min(0.78, best.distance * 5.2) * strength * (0.55 + best.level * 0.15);
+  const tangent = Math.sign(dy) * Math.min(0.16, strength * 0.12 * best.level);
+  return { x: attraction * Math.abs(dy), y: tangent, captured: true };
+}
