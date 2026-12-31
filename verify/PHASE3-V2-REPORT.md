@@ -29,3 +29,16 @@ Added twelve selectable named halls with distinct palette and surface parameters
 `README.md`; `game/index.html`; `game/src/ai.js`; `game/src/ai-skip.js`; `game/src/arena-render.js`; `game/src/audio.js`; `game/src/collisions.js`; `game/src/commentary.js`; `game/src/config.js`; `game/src/content-calls.js`; `game/src/content-core.js`; `game/src/content-halls.js`; `game/src/content-puzzles.js`; `game/src/content-skips.js`; `game/src/content.js`; `game/src/glaze.js`; `game/src/hud.js`; `game/src/input.js`; `game/src/main.js`; `game/src/physics.js`; `game/src/rules.js`; `screenshots/1-cover.png`; `screenshots/2-measure.png`; `screenshots/3-halls-cup.png`; `screenshots/4-puzzle-replay.png`; `tests/physics-glaze.test.js`; `tests/rules-puzzles.test.js`; `verify/browser-check.mjs`; `verify/capture.mjs`; `verify/make-contact.mjs`; `verify/capture-report.json`; `verify/playwright-report.json`; and this report.
 
 The local commit SHA and post-commit clean status are recorded in the worker handoff. No remote operation was run. Fresh Codex rollout snapshot at report generation: `C:\Users\Administrator\.codex\sessions\2026\12\31\rollout-2026-12-31T09-27-31-01a2c9b5-982b-71a1-bd4d-0c581725c697.jsonl`, 692 JSONL lines and 47 function-call records at the snapshot.
+
+## Surgical visual polish pass
+
+Polish commit baseline was `dc095b59f6726f538467c6f8c5045f5b3c01d4f8`. Updated only `game/src/arena-render.js`, `game/src/hud.js`, the four generated screenshots, and `verify/capture-report.json`. The bottom HUD now has a ticker band, three spaced control columns, and a full-width 13px scope footer; cover rails/badges/left-sheet dressing, measure caliper/verdict, hall matrix/cup scouting card, and puzzle replay spacing were corrected within the allowed visual scope.
+
+Verification after polish:
+
+- `node --test tests/*.test.js`: 13 passed, 0 failed.
+- `node verify/browser-check.mjs`: console errors 0; page errors 0; external requests 0; failed requests 0.
+- Two `node --experimental-strip-types main.ts` runs with `MAKEFUN_OUTPUT_DIR=E:\tmp\glassline-polish-a` and `E:\tmp\glassline-polish-b`: 27 files each, byte-identical; `game/` 81,145 bytes; `dossier.json` 481,212 bytes. Temporary directories were removed.
+- PNGs (all 1280x800 and <=256 KiB): `1-cover.png` 96,386 bytes; `2-measure.png` 91,846 bytes; `3-halls-cup.png` 43,933 bytes; `4-puzzle-replay.png` 65,005 bytes.
+- Contact sheet: `E:\makefun-build\best-curling-game-20261228\verify\contact-sheet-v2-sim.png`; thumbnails: `E:\makefun-build\best-curling-game-20261228\verify\cover-v2-253x158.png` and `E:\makefun-build\best-curling-game-20261228\verify\cover-v2-160.png`.
+- Fresh rollout snapshot `C:\Users\Administrator\.codex\sessions\2026\12\31\rollout-2026-12-31T09-27-31-01a2c9b5-982b-71a1-bd4d-0c581725c697.jsonl`: 930 JSONL lines and 69 `function_call` records at final verification.
