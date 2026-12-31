@@ -2,6 +2,7 @@
 
 [![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
 [![rank](https://make.fun/badge/best-curling-game-20261228-2125/WuYuanJie-211/glassline-curling-2026/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/WuYuanJie-211/glassline-curling-2026/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
 
 **GLASSLINE — every sweep carves a curved glass channel that pulls every later stone onto your line: 12 ice halls · 24 rival skips · 8 called shots · 32 puzzles · 4-div cup · 5-rock FGZ · input replay**
 
