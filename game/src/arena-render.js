@@ -244,9 +244,9 @@ export function renderMatch(ctx,match,{aim,hero=false,measure=false,radar=true,w
   drawRails(ctx,world.glaze,world.hall);
   const guide=measure?null:guideLayer(ctx,match,hero);
   if(aim&&match.stage==='ready'&&!measure)aimLayer(ctx,aim);
-  impactLayer(ctx,world,true);
-  drawEntities(ctx,camera,world,{sweepers:!measure&&sweepers&&match.stage==='slide',skip:!measure&&skip});
   impactLayer(ctx,world);
+  drawEntities(ctx,camera,world,{sweepers:!measure&&sweepers&&match.stage==='slide',skip:!measure&&skip});
+  impactLayer(ctx,world,true);
   if(guide&&world.tick<380){
     const {natural,swept}=guide;
     capsule(ctx,'GLAZE LV.3 · -38% CURL · RAIL PULL',362,510,cyan,p(.02,-7.56));
