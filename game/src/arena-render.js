@@ -247,9 +247,11 @@ export function renderMatch(ctx,match,{aim,hero=false,measure=false,radar=true,w
   impactLayer(ctx,world);
   drawEntities(ctx,camera,world,{sweepers:!measure&&sweepers&&match.stage==='slide',skip:!measure&&skip});
   impactLayer(ctx,world,true);
-  if(guide&&world.tick<380){
+  if(guide){
     const {natural,swept}=guide;
-    capsule(ctx,'GLAZE LV.3 · -38% CURL · RAIL PULL',362,510,cyan,p(.02,-7.56));
+    const active=world.stones.find(rock=>rock.id===world.active);
+    const railAhead=active?p(active.x,active.y+.42,.012):p(.02,-7.56);
+    capsule(ctx,'GLAZE LV.3 · -38% CURL · RAIL PULL',362,510,cyan,railAhead);
     capsule(ctx,'SWEPT GLASSLINE',swept.sx-109,swept.sy-58,cyan,swept);
     capsule(ctx,'NATURAL CURL',natural.sx-53,natural.sy+57,gold,natural);
   }
@@ -321,9 +323,12 @@ export function renderHallPreview(ctx,match,current,featured=0){
 export const replayTrack = { x: 449, y: 651, w: 563, h: 7 };
 export function renderPuzzle(ctx,puzzle,replay,match,world,index){
   renderMatch(ctx,match,{world,sweepers:false,skip:false});
-  round(ctx,23,21,340,93,12,panel,'#9c87c9');
   const label=index===14?'GLAZE DOUBLE TAKEOUT':puzzle.name.toUpperCase().split(' · ')[0];
-  text(ctx,`PUZZLE ${index}/32   ·   ${label}`,39,49,index===14?15:14,'#f3ecff','left',900);
+  const title=`PUZZLE ${index}/32   ·   ${label}`;
+  ctx.font=`900 ${index===14?15:14}px Arial,sans-serif`;
+  const cardWidth=Math.max(440,Math.ceil(ctx.measureText(title).width)+44);
+  round(ctx,23,21,cardWidth,93,12,panel,'#9c87c9');
+  text(ctx,title,39,49,index===14?15:14,'#f3ecff','left',900);
   text(ctx,index===14?'Split-double: drive both Gold counters wide.':puzzle.clue.slice(0,50),39,73,11,muted);
   text(ctx,`${world.hall.name.toUpperCase()}   ·   PAR ${puzzle.par??1}`,39,95,9,cyan,'left',900);
   if(!replay)return;

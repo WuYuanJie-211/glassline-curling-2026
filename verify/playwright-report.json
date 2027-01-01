@@ -4,8 +4,9 @@
       "end": 4,
       "stage": "slide",
       "active": "red-8",
-      "sweepers": 2,
-      "clearance": 167.47275030653665,
+      "sweepers": 0,
+      "clearance": null,
+      "stamina": 83.125,
       "glaze": 138
     },
     "title": "GLASSLINE 3D — Every sweep melts a glassy track that bends every stone after it: 12 broadcast halls, 24 skips, 8 calls, 32 puzzles & 16-team cup",

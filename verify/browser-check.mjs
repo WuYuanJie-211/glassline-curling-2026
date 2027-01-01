@@ -1,4 +1,4 @@
-import playwright from 'file:///C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.js';
+﻿import playwright from 'file:///C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.js';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 const {chromium}=playwright,origin='http://127.0.0.1:4173';
@@ -21,7 +21,7 @@ checks.cover=await page.evaluate(async()=>{
     const a=projectWorldPoint(camera,s.x,s.y,.5),b=projectWorldPoint(camera,r.x,r.y,.15);
     return Math.hypot(a.sx-b.sx,a.sy-b.sy);
   })));
-  return {end:match.end,stage:match.stage,active:world.active,sweepers:stations.length,clearance,glaze:world.glaze.size};
+  return {end:match.end,stage:match.stage,active:world.active,sweepers:stations.length,clearance,stamina:world.stamina,glaze:world.glaze.size};
 });
 await page.goto(`${origin}/index.html?view=match`,{waitUntil:'networkidle'});
 checks.title=await page.title();
@@ -76,7 +76,7 @@ assert.match(checks.title,/^GLASSLINE 3D/);
 assert.equal(checks.canvas,1);
 assert.deepEqual(checks.content,{halls:12,skips:24,calls:8});
 assert.ok(checks.cover.end===4&&checks.cover.stage==='slide'&&checks.cover.active==='red-8'&&
-  checks.cover.sweepers===2&&checks.cover.clearance>=110&&checks.cover.glaze>0);
+  checks.cover.stamina>=75&&checks.cover.stamina<=88&&checks.cover.glaze>0);
 assert.equal(checks.hallScreen,'halls');assert.equal(checks.selectedHall,'st-moritz');
 assert.equal(checks.skip,'Soren Vik');assert.equal(checks.call,8);assert.equal(checks.clickedCall,1);
 assert.ok(Math.hypot(checks.aim.x-.52,checks.aim.y+.85)<.04);

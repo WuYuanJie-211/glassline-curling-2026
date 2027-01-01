@@ -163,7 +163,13 @@ function boards(ctx, camera, hall, theme) {
     line(ctx,[tl,tr],theme[6],1.4);
     const angle=Math.atan2(tr.sy-tl.sy,tr.sx-tl.sx), pos=mixPoint(bl,br,.5);
     ctx.save();ctx.translate(pos.sx,pos.sy);ctx.rotate(angle);
-    text(ctx,titles[i%5],0,-5,i%5===2?9:10,i%2?'#b0dbed':'#e5edf3','center',900);ctx.restore();
+    const boardTitle=titles[i%5];
+    const available=Math.hypot(tr.sx-tl.sx,tr.sy-tl.sy)*.88;
+    const font=i%5===2?9:10;
+    ctx.font=`900 ${font}px Arial,sans-serif`;
+    const fit=Math.min(1,available/ctx.measureText(boardTitle).width);
+    ctx.scale(fit,1);
+    text(ctx,boardTitle,0,-5,font,i%2?'#b0dbed':'#e5edf3','center',900);ctx.restore();
     const top=p(-a,y,.92);
     if(i%2===0)line(ctx,[tl,top],'#cfe6ed98',1.2);
     line(ctx,[top,p(-a,q,.92)],'#bbdbea61',1.15);

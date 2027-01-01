@@ -45,7 +45,7 @@ if (state.view === 'puzzle' || state.view === 'replay') {
 }
 if (state.view === 'match') {
   startDelivery(match, FINALS_SHOT);
-  for (let index = 0; index < 285; index++) tickDelivery(match, exhibitionSweep(match.world.tick));
+  for (let index = 0; index < 455; index++) tickDelivery(match, exhibitionSweep(match.world.tick));
 }
 
 function startPlayerDelivery(control) {
