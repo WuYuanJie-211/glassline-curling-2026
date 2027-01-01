@@ -1,6 +1,14 @@
 {
   "checks": {
-    "title": "GLASSLINE — every sweep carves a curved glass channel that pulls every later stone onto your line: 12 ice halls · 24 rival skips · 8 called shots · 32 puzzles · 4-div cup · 5-rock FGZ · input replay",
+    "cover": {
+      "end": 4,
+      "stage": "slide",
+      "active": "red-8",
+      "sweepers": 2,
+      "clearance": 167.47275030653665,
+      "glaze": 138
+    },
+    "title": "GLASSLINE 3D — Every sweep melts a glassy track that bends every stone after it: 12 broadcast halls, 24 skips, 8 calls, 32 puzzles & 16-team cup",
     "canvas": 1,
     "content": {
       "halls": 12,
@@ -20,9 +28,15 @@
     "hall_cortina": "cortina",
     "hall_winnipeg": "winnipeg",
     "hallScreen": "halls",
-    "selectedHall": "sapporo",
+    "selectedHall": "st-moritz",
     "skip": "Soren Vik",
+    "aim": {
+      "x": 0.49783441564025854,
+      "y": -0.8413144846908929,
+      "radius": 0.26
+    },
     "call": 8,
+    "clickedCall": 1,
     "measure": "measure",
     "ends": 8,
     "puzzle": {
@@ -33,6 +47,21 @@
       "sweeps": 4
     },
     "replay": "replay",
+    "scrub": 0.35701598579040855,
+    "measurement": {
+      "points": 2,
+      "team": "red",
+      "red": "0.14",
+      "gold": "0.21"
+    },
+    "impact": {
+      "tick": 329,
+      "duration": 501,
+      "targets": 2,
+      "contacts": 1,
+      "first": "red-8",
+      "glaze": 72
+    },
     "consoleErrors": [],
     "pageErrors": [],
     "externalRequests": [],

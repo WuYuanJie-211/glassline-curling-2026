@@ -7,22 +7,22 @@
     "1-cover.png": {
       "width": 1280,
       "height": 800,
-      "bytes": 96386
+      "bytes": 149197
     },
     "2-measure.png": {
       "width": 1280,
       "height": 800,
-      "bytes": 91846
+      "bytes": 153807
     },
     "3-halls-cup.png": {
       "width": 1280,
       "height": 800,
-      "bytes": 43933
+      "bytes": 134227
     },
     "4-puzzle-replay.png": {
       "width": 1280,
       "height": 800,
-      "bytes": 65005
+      "bytes": 143696
     }
   }
 }

@@ -1,17 +1,19 @@
 import { SKIPS, CALLS } from './ai.js';
-import { CANVAS_SIZE, renderHallPreview, renderMatch, renderPuzzle } from './arena-render.js';
+import { camera, CANVAS_SIZE, hallGrid, replayTrack, renderHallPreview, renderMatch, renderPuzzle } from './arena-render.js';
 import { finalsCheckpoint, exhibitionSweep, HALLS, PUZZLES, puzzleMatch, checkPuzzle, solveDemo, FINALS_SHOT } from './content.js';
 import { ping } from './audio.js';
-import { createInput } from './input.js';
-import { drawBottomHud, drawBroadcast, drawMiniHud, drawSkipStrip } from './hud.js';
-import { nextEnd, startDelivery, tickDelivery } from './rules.js';
+import { canvasPoint, createInput } from './input.js';
+import { drawBottomHud, drawBroadcast } from './hud.js';
+import { newMatch, startDelivery, tickDelivery } from './rules.js';
 import { replayFrames } from './replay.js';
-import { tickWorld } from './physics.js';
+import { restStone } from './physics.js';
+import { clamp } from './config.js';
 
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 canvas.width = CANVAS_SIZE.width; canvas.height = CANVAS_SIZE.height;
 const query = new URLSearchParams(location.search);
+const frame = query.get('frame');
 const state = {
   view: query.get('view') || 'match',
   hall: query.get('hall') || 'oslo',
@@ -21,42 +23,52 @@ const state = {
   weight: .413, turn: 1, called: 3, aim: { x: 0, y: 0 }, mask: 0,
   solved: false, replay: null, replayPosition: .62,
 };
+const selectedHall=()=>HALLS.find(h=>h.id===state.hall)??HALLS[0];
 let match = finalsCheckpoint();
-match.world.hall = HALLS.find(hall=>hall.id===state.hall)??HALLS[0];
+match.world.hall = selectedHall();
 let puzzle = PUZZLES[state.puzzle] ?? PUZZLES[4];
+if(state.view==='measure'){
+  const nearButton=[restStone('red',6,-.107,.091),restStone('gold',5,.194,.080),restStone('red',7,.018,-.204)];
+  const outside=match.world.stones.filter(r=>Math.hypot(r.x,r.y)>.6&&r.id!=='red-7');
+  match=newMatch({hall:state.hall,hammer:'gold',end:4,delivered:16,scores:match.scores,
+    stones:[...nearButton,...outside],glaze:match.world.glaze});
+}
 if (state.view === 'puzzle' || state.view === 'replay') {
   match = solveDemo(puzzle);
-  match.world.hall=HALLS.find(hall=>hall.id===state.hall)??HALLS[0];
+  match.world.hall=selectedHall();
   state.replay = match.last ? replayFrames(match.last) : null;
-  state.replayPosition=.62;
+  state.solved=checkPuzzle(puzzle,match);
+  if(frame==='impact'&&state.replay){
+    const hit=match.world.impacts[0];
+    if(hit)state.replayPosition=(hit.tick+5)/state.replay.duration;
+  }
 }
 if (state.view === 'match') {
   startDelivery(match, FINALS_SHOT);
-  for (let index = 0; index < 455; index++) tickDelivery(match, exhibitionSweep(match.world.tick));
+  for (let index = 0; index < 285; index++) tickDelivery(match, exhibitionSweep(match.world.tick));
 }
 
 function startPlayerDelivery(control) {
   if (state.view !== 'match' || match.stage !== 'ready') return;
-  const called = CALLS[control.called - 1];
   const aim = control.aim;
   const target = aim.y > -12 ? aim : { x: 0, y: 0 };
   if (startDelivery(match, { ...control, aim: Math.atan2(target.x, target.y - (-14.5)) })) {
     ping('stone');
   }
 }
-const input = createInput(canvas, next => Object.assign(state, {
+const input = createInput(canvas, camera, next => Object.assign(state, {
   weight: next.weight, turn: next.turn, called: next.called, aim: next.aim, mask: next.mask,
-}), startPlayerDelivery);
+}), startPlayerDelivery, ()=>state.view==='match'&&match.stage==='ready');
 
 function loadPuzzle(index) {
   state.view='puzzle';state.puzzle=(index+PUZZLES.length)%PUZZLES.length;puzzle=PUZZLES[state.puzzle];
   match=solveDemo(puzzle);state.solved=checkPuzzle(puzzle,match);state.replay=match.last?replayFrames(match.last):null;state.replayPosition=.62;
-  match.world.hall=HALLS.find(hall=>hall.id===state.hall)??HALLS[0];
+  match.world.hall=selectedHall();
 }
 function interact(event) {
   if (event.type === 'keydown') {
     if (event.code === 'KeyH') { state.view = state.view === 'halls' ? 'match' : 'halls'; state.replay = null; }
-    if (event.code === 'KeyM') { state.view = 'match'; match = finalsCheckpoint(); match.world.hall=HALLS.find(h=>h.id===state.hall)??HALLS[0]; }
+    if (event.code === 'KeyM') { state.view = 'match'; match = finalsCheckpoint(); match.world.hall=selectedHall(); }
     if (event.code === 'KeyV') state.view = state.view === 'measure' ? 'match' : 'measure';
     if (event.code === 'KeyS') { state.skip=(state.skip+1)%SKIPS.length; state.skipName=SKIPS[state.skip].name; }
     if (event.code === 'KeyL') { match.ends=match.ends===4?8:4; state.ends=match.ends; }
@@ -71,34 +83,53 @@ window.addEventListener('keydown', interact);
 canvas.addEventListener('dblclick', event => { if (event.clientX > 690 && event.clientY > 620) loadPuzzle((state.puzzle + 1) % PUZZLES.length); });
 canvas.addEventListener('click', event => {
   if (state.view !== 'halls') return;
-  const x = event.clientX / canvas.getBoundingClientRect().width * 1280;
-  const y = event.clientY / canvas.getBoundingClientRect().height * 800;
-  if(x>=714&&x<1244&&y>=117&&y<507) {
-    const col=Math.floor((x-714)/270),row=Math.floor((y-117)/65),index=row*2+col;
-    if(HALLS[index]) { state.hall=HALLS[index].id; match.world.hall=HALLS[index]; }
+  const {x,y}=canvasPoint(canvas,event), g=hallGrid;
+  if(x>=g.x&&y>=g.y) {
+    const dx=x-g.x,dy=y-g.y,col=Math.floor(dx/g.stepX),row=Math.floor(dy/g.stepY);
+    if(col<2&&row<6&&dx%g.stepX<g.w&&dy%g.stepY<g.h){
+      state.hall=HALLS[row*2+col].id;match.world.hall=selectedHall();
+    }
   }
 });
 
+let scrubbing=false;
+function scrub(event){
+  const {x}=canvasPoint(canvas,event),t=replayTrack;
+  state.view='replay';state.replayPosition=clamp((x-t.x)/t.w,0,1);
+}
+canvas.addEventListener('pointerdown',event=>{
+  if(event.button!==0||!state.replay||!['puzzle','replay'].includes(state.view))return;
+  const {x,y}=canvasPoint(canvas,event),t=replayTrack;
+  if(x<t.x-10||x>t.x+t.w+10||y<t.y-9||y>t.y+11)return;
+  scrubbing=true;canvas.setPointerCapture(event.pointerId);scrub(event);
+});
+canvas.addEventListener('pointermove',event=>{if(scrubbing)scrub(event);});
+canvas.addEventListener('lostpointercapture',()=>{scrubbing=false;});
+
 function render() {
   if (state.view === 'halls') {
-    renderHallPreview(ctx, state.hall);
-    drawSkipStrip(ctx, state.skip);
+    renderHallPreview(ctx, match, state.hall, state.skip);
     return;
   }
   if (state.view === 'puzzle' || state.view === 'replay') {
     const replay = state.replay ? { position: state.replayPosition, duration: state.replay.duration } : null;
-    renderPuzzle(ctx, puzzle, replay, match);
-    drawBottomHud(ctx, match, state);
+    const world=replay&&(state.view==='replay'||frame==='impact')
+      ? {...state.replay.seek(replay.duration*replay.position),hall:match.world.hall} : match.world;
+    renderPuzzle(ctx, puzzle, replay, match, world, state.puzzle+1);
+    drawBottomHud(ctx, match, state, world);
     return;
   }
-  renderMatch(ctx, match, { aim: state.aim, hero: state.view !== 'measure', measure: state.view === 'measure', heat: state.view === 'measure' });
+  renderMatch(ctx, match, { aim: state.aim, hero: state.view === 'match', measure: state.view === 'measure' });
   drawBroadcast(ctx, match, state);
   drawBottomHud(ctx, match, state);
 }
 
-function update() {
+let previousTime;
+function update(time) {
+  const elapsed=previousTime===undefined?0:Math.min(50,time-previousTime);
+  previousTime=time;
   if (input.charging) state.weight = Math.min(1, .2 + (performance.now() - input.chargeStarted) / 1800);
-  if (match.stage === 'slide') {
+  if (match.stage === 'slide' && (state.view==='match'||state.view==='puzzle')) {
     const sweep = state.view === 'match' ? state.mask : (puzzle.sweep ?? 0);
     if (tickDelivery(match, sweep)) {
       state.solved = checkPuzzle(puzzle, match);
@@ -106,19 +137,21 @@ function update() {
       ping(match.world.impacts.length ? 'impact' : 'stone');
     }
   }
-  if (state.view === 'replay' && state.replay) {
-    state.replayPosition += 0.002;
+  if (state.view === 'replay' && state.replay && !scrubbing) {
+    state.replayPosition += elapsed*.06/state.replay.duration;
     if (state.replayPosition > 1) state.replayPosition = 0;
-    state.replay.seek(state.replay.duration * state.replayPosition);
   }
   render();
   requestAnimationFrame(update);
 }
-requestAnimationFrame(update);
 window.GLASSLINE = {
   state, match: () => match, puzzle: () => puzzle, loadPuzzle, showHalls: () => { state.view = 'halls'; },
-  showMatch: () => { state.view = 'match'; match = finalsCheckpoint(); match.world.hall=HALLS.find(h=>h.id===state.hall)??HALLS[0]; },
+  showMatch: () => { state.view = 'match'; match = finalsCheckpoint(); match.world.hall=selectedHall(); },
   replay: () => { if (match.last) { state.replay = replayFrames(match.last); state.view = 'replay'; } },
   halls: () => HALLS.map(hall => hall.name), skips: () => SKIPS, calls: () => CALLS,
-  setHall: id => { state.hall=id; match.world.hall=HALLS.find(h=>h.id===id)??HALLS[0]; },
+  setHall: id => { state.hall=id; match.world.hall=selectedHall(); },
 };
+if(frame){
+  render();
+  canvas.dataset.frameReady='true';
+}else requestAnimationFrame(update);

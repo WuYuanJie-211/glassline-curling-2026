@@ -1,22 +1,41 @@
 import { SWEEP, clamp } from './config.js';
-import { worldOf } from './arena-render.js';
+import { screenToIcePoint } from './camera3d.js';
+import { BOTTOM } from './hud.js';
 
-export function createInput(canvas, onChange, onDeliver) {
+export function canvasPoint(canvas, event) {
+  const rect=canvas.getBoundingClientRect();
+  return { x:(event.clientX-rect.left)*canvas.width/rect.width, y:(event.clientY-rect.top)*canvas.height/rect.height };
+}
+
+export function createInput(canvas, camera, onChange, onDeliver, canDeliver) {
   const state = { aim: { x: 0, y: 0 }, weight: 0.44, turn: 1, called: 1, mask: 0, charging: false, keys: new Set() };
   const aimFromEvent = event => {
-    const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width * 1280, y = (event.clientY - rect.top) / rect.height * 800;
-    const target = worldOf(x, y);
-    state.aim = { x: clamp(target.x, -2.2, 2.2), y: clamp(target.y, -15.65, 3), radius: .26 };
+    const {x,y}=canvasPoint(canvas,event);
+    if(y>=633)return;
+    const target=screenToIcePoint(camera,x,y);
+    if(!target)return;
+    state.aim = { x: clamp(target.wx, -2.2, 2.2), y: clamp(target.wy, -15.65, 3), radius: .26 };
     onChange(state);
   };
   canvas.addEventListener('mousemove', aimFromEvent);
-  canvas.addEventListener('mousedown', event => { if (event.button === 0) { state.charging = true; state.weight = .2; state.chargeStarted = performance.now(); onChange(state); } });
-  window.addEventListener('mouseup', event => { if (event.button === 0 && state.charging) { state.charging = false; onDeliver({ ...state }); } });
+  canvas.addEventListener('mousedown', event => {
+    if (event.button === 0 && canDeliver() && canvasPoint(canvas,event).y<633) {
+      aimFromEvent(event); state.charging = true; state.weight = .2; state.chargeStarted = performance.now(); onChange(state);
+    }
+  });
+  window.addEventListener('mouseup', event => {
+    if (event.button === 0 && state.charging) {
+      state.charging = false;
+      state.weight = Math.min(1,.2+(performance.now()-state.chargeStarted)/1800);
+      onChange(state);onDeliver({ ...state });
+    }
+  });
   canvas.addEventListener('click', event => {
-    const rect = canvas.getBoundingClientRect(), x = (event.clientX - rect.left) / rect.width * 1280, y = (event.clientY - rect.top) / rect.height * 800;
-    if (y > 700 && x > 780) { const index = Math.floor((x - 780) / 58); if (index >= 0 && index < 8) { state.called = index + 1; onChange(state); } }
-    if (y > 690 && x > 40 && x < 260) { state.turn *= -1; onChange(state); }
+    const {x,y}=canvasPoint(canvas,event),b=BOTTOM;
+    if(y<b.y||y>=b.y+b.h)return;
+    const col=Math.floor((x-b.callsX)/b.callStep);
+    if(col>=0&&col<8&&(x-b.callsX)%b.callStep<b.callW){state.called=col+1;onChange(state);}
+    if(x>=b.aimX&&x<b.aimX+b.aimW){state.turn*=-1;onChange(state);}
   });
   window.addEventListener('keydown', event => {
     state.keys.add(event.code);

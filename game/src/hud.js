@@ -1,46 +1,71 @@
 import { CALLS } from './content-calls.js';
 import { TEAMS, ZONES } from './config.js';
-import { commentary } from './commentary.js';
-function rounded(ctx,x,y,w,h,r=10){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
-function text(ctx,value,x,y,size,color='#f8f4df',align='left',weight=600){ctx.font=`${weight} ${size}px Arial,sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(value,x,y);}
-export function zoneFor(weight){return ZONES.find(zone=>weight>=zone.min&&weight<=zone.max)??ZONES.at(-1);}
+import { round, text, oval, line, xy } from './canvas-art.js';
+
+export const BOTTOM = { y: 722, h: 44, aimX: 25, aimW: 195, callsX: 850, callStep: 49, callW: 43 };
+const panel='#0a1423f5', edge='#45677d', muted='#b0c9dc', cyan='#82f3fc', gold='#ffd482';
+export const zoneFor = weight => ZONES.find(z=>weight>=z.min&&weight<=z.max)??ZONES.at(-1);
+
 export function drawBroadcast(ctx,match,state){
-  ctx.fillStyle='rgba(10,15,27,.96)';rounded(ctx,235,64,810,58,14);
-  text(ctx,`${TEAMS.red.name}  ${match.scores.red}   -   ${match.scores.gold}  ${TEAMS.gold.name}`,640,96,22,'#fff2d6','center',900);
-  text(ctx,`END ${match.end}/${match.ends}${match.extra?' · EXTRA':''}   ·   HAMMER ${match.hammer.toUpperCase()}   ·   STONE ${Math.min(16,match.delivered+1)}/16`,640,113,10,'#f7dfad','center',800);
-  text(ctx,`SKIP ${state?.skipName??'MARA KERR'} · PRESS S TO CYCLE`,1024,145,9,'#9adfe9','right',700);
-  if(state?.notice){ctx.fillStyle='rgba(21,33,51,.92)';rounded(ctx,420,124,440,28,10);text(ctx,state.notice,640,143,11,'#fff0b4','center',900);}
+  const measure=state.view==='measure', {hall}=match.world;
+  round(ctx,23,16,248,49,10,panel,edge);
+  round(ctx,32,26,31,29,5,'#1d394d',edge);
+  text(ctx,hall.code,47.5,45,9,cyan,'center',900);
+  text(ctx,hall.name.toUpperCase(),73,37,11,'#eff7ff','left',900);
+  text(ctx,`F ${hall.friction.toFixed(2)}  ·  C ${hall.curl.toFixed(3)}`,73,53,9,muted,'left',800);
+
+  const x=413,y=16,w=454;
+  round(ctx,x,y,w,69,13,panel,'#7a94a7');
+  round(ctx,x+8,y+9,4,29,2,TEAMS.red.color);
+  round(ctx,x+w-12,y+9,4,29,2,TEAMS.gold.color);
+  text(ctx,TEAMS.red.name,x+22,y+32,22,'#f7f8fb','left',900);
+  text(ctx,TEAMS.gold.name,x+w-22,y+32,22,'#f7f8fb','right',900);
+  round(ctx,601,y+7,78,35,6,'#17263a','#405971');
+  text(ctx,`${match.scores.red} – ${match.scores.gold}`,640,y+33,25,'#fff7e5','center',900);
+  line(ctx,[xy(x+15,y+46),xy(x+w-15,y+46)],'#42637a');
+  const phase=measure?'OFFICIAL MEASURE':`END ${match.end}/${match.ends}${match.extra?' · EXTRA':''}   ·   STONE ${Math.min(16,match.delivered+1)}/16   ·   HAMMER ${match.hammer.toUpperCase()}`;
+  text(ctx,phase,640,y+61,11,muted,'center',900);
 }
-export function drawBottomHud(ctx,match,state){
-  ctx.fillStyle='rgba(12,18,30,.97)';rounded(ctx,28,630,1224,162,15);
-  ctx.fillStyle='rgba(83,113,137,.24)';rounded(ctx,40,630,1200,26,7);
-  const line=state.view==='measure'?'The caliper settles the closest stone against the button.':
-    state.view==='puzzle'||state.view==='replay'?'Recorded sweep inputs trace the split-double takeout.':
-    match.world.impacts.length?'Granite contact redraws the scoring line.':'Swept glass holds its line into the house.';
-  text(ctx,`LIVE END ${match.end} · ${line}`,58,648,11,'#d3e8ec','left',700);
-  ctx.strokeStyle='rgba(154,194,207,.24)';ctx.lineWidth=1;
-  for(const x of [372,650]){ctx.beginPath();ctx.moveTo(x,666);ctx.lineTo(x,748);ctx.stroke();}
-  text(ctx,'DELIVERY',52,682,11,'#f2d8a4','left',900);
-  text(ctx,'MOUSE / LEFT-RIGHT AIM',52,700,10,'#bfdae7');text(ctx,'HOLD LMB / UP-DOWN + ENTER',52,716,10,'#bfdae7');
-  text(ctx,'Q / E CURL',52,732,10,'#bfdae7');
-  const zone=zoneFor(state.weight);
-  text(ctx,`WEIGHT ${Math.round(state.weight*100)}% · ${CALLS[state.called-1]?.name??'DRAW'}`,52,746,10,'#a3edec','left',900);
-  ctx.fillStyle='#26374b';rounded(ctx,200,739,150,8,4);ctx.fillStyle='#65e6df';rounded(ctx,200,739,150*state.weight,8,4);
-  text(ctx,zone.name,356,746,8,'#a3edec','right',800);
-  text(ctx,'SWEEP',394,682,11,'#f2d8a4','left',900);
-  text(ctx,'A LEFT · D RIGHT',394,702,10,'#c5eced','left',700);text(ctx,'SPACE · HARD BURN',394,720,10,'#c5eced','left',700);
-  text(ctx,`STAMINA ${Math.round(match.world.stamina)}%`,394,738,10,'#f5e9bf','left',900);
-  ctx.fillStyle='#26374b';rounded(ctx,394,741,238,8,4);ctx.fillStyle='#e9bf58';rounded(ctx,394,741,238*match.world.stamina/100,8,4);
-  text(ctx,'8 CALLED SHOTS',674,682,11,'#f2d8a4','left',900);
-  for(let i=0;i<8;i++){const x=674+(i%4)*139,y=686+Math.floor(i/4)*29,active=state.called===i+1;ctx.fillStyle=active?'#4fe6df':'#26374b';rounded(ctx,x,y,128,24,7);text(ctx,`${i+1} ${CALLS[i].name}`,x+64,y+16,9,active?'#132232':'#e7f1ef','center',900);}
-  ctx.fillStyle='#d6b76e';rounded(ctx,40,760,1200,25,7);
-  text(ctx,'12 ICE HALLS · 24 RIVAL SKIPS · 8 CALLED SHOTS · 32 PUZZLES · 4-DIV CUP · 5-ROCK FGZ · INPUT REPLAY · WEB AUDIO',640,778,13,'#172433','center',900);
+
+function key(ctx,label,x,y,w,on=false){
+  round(ctx,x,y,w,19,4,on?'#a2f1f2':'#203448',on?'#d0ffff':'#4f7389');
+  text(ctx,label,x+w/2,y+13,9,on?'#132331':'#f4f8ff','center',900);
 }
-export function drawSkipStrip(){}
-export function drawMiniHud(ctx,puzzle,state){
-  ctx.fillStyle='rgba(9,15,26,.94)';rounded(ctx,66,158,438,137,16);
-  const number=Number(String(puzzle.id).match(/\d+/)?.[0]??1);
-  text(ctx,`PUZZLE ${number}/32 | ${puzzle.category?.toUpperCase()??'CALLED SHOT'}`,88,190,15,'#f4d09a','left',900);
-  text(ctx,puzzle.name,88,220,18,'#f0f4e8','left',800);text(ctx,puzzle.clue,88,244,11,'#b9d3dd');
-  text(ctx,state.solved?'SOLVED | TRACE SAVED':'PLAYABLE | INPUTS LIVE',88,273,11,state.solved?'#70efcc':'#ffe59a','left',900);
+
+function meter(ctx,label,x,y,w,value,color){
+  text(ctx,label,x,y,10,'#e3eff9','left',900);
+  round(ctx,x,y+7,w,6,3,'#294054');
+  if(value>0)round(ctx,x,y+7,w*Math.min(1,value),6,3,color);
+}
+
+export function drawBottomHud(ctx,match,state,world=match.world){
+  const puzzle=state.view==='puzzle'||state.view==='replay', measure=state.view==='measure';
+  round(ctx,23,692,1234,26,7,'#101d2df1',edge);
+  oval(ctx,37,705,3.3,3.3,measure?gold:'#72f3cf');
+  text(ctx,measure?'MEASURE':puzzle?'REPLAY LAB':`LIVE END ${match.end}`,48,709,10,measure?gold:'#a3f7e6','left',900);
+  const note=measure?'The caliper compares the closest stones to the button.':
+    puzzle?'Recorded A, D and SPACE inputs reproduce the entire delivery.':
+    match.notice|| (match.stage==='slide'?'Sweeping leaves a persistent rail that bends the next delivery.':'Aim across the ice and hold to set the weight.');
+  text(ctx,note,137,709,11,'#e2edf5','left',700);
+  text(ctx,`H HALLS   /   V MEASURE   /   P PUZZLES   /   R REPLAY   /   S ${state.skipName.toUpperCase()}`,1241,709,9,muted,'right',800);
+
+  const {y,h,callsX,callStep,callW}=BOTTOM;
+  round(ctx,23,y,1234,h,8,panel,edge);
+  for(const x of [222,503,830])line(ctx,[xy(x,y+7),xy(x,y+h-7)],'#385266');
+  text(ctx,'AIM',37,y+18,11,cyan,'left',900);
+  key(ctx,'MOUSE',70,y+7,50);key(ctx,'← →',126,y+7,33);
+  key(ctx,state.turn===1?'Q  ↻':'E  ↺',165,y+7,43,true);
+  text(ctx,'HOLD / RELEASE · ENTER',37,y+36,8,muted,'left',800);
+  const call=CALLS[state.called-1]?.name??'Draw';
+  meter(ctx,`WEIGHT ${Math.round(state.weight*100)}%  ·  ${call.toUpperCase()}`,237,y+17,249,state.weight,cyan);
+  text(ctx,zoneFor(state.weight).name,487,y+37,8,muted,'right',800);
+  key(ctx,'A',518,y+11,23,Boolean(world.mask&1));key(ctx,'D',547,y+11,23,Boolean(world.mask&2));
+  key(ctx,'SPACE',576,y+11,50,Boolean(world.mask&4));
+  meter(ctx,`SWEEP  ·  STAMINA ${Math.round(world.stamina)}%`,638,y+17,173,world.stamina/100,gold);
+  for(let i=0;i<8;i++)key(ctx,String(i+1),callsX+i*callStep,y+7,callW,state.called===i+1);
+  text(ctx,'CALLED SHOTS',850,y+37,8,muted,'left',900);
+  text(ctx,call.toUpperCase(),1235,y+37,8,cyan,'right',900);
+  round(ctx,23,770,1234,24,6,'#101a27',edge);
+  text(ctx,'12 HALLS  ·  24 SKIPS  ·  8 CALLS  ·  32 PUZZLES  ·  4-DIV CUP  ·  5-ROCK FGZ  ·  REPLAY  ·  WEB AUDIO',
+    640,786,10,'#cbd9e8','center',900);
 }

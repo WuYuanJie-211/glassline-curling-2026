@@ -2,6 +2,6 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-width: 100%; min-height: 100%; background: #111726; color: #f8f4df; }
 body { display: grid; place-items: center; }
-#app { width: 1280px; height: 800px; position: relative; overflow: hidden; }
-canvas { display: block; width: 1280px; height: 800px; cursor: crosshair; }
+#app { width: min(100vw, 160vh, 1280px); aspect-ratio: 8 / 5; position: relative; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 button { font: inherit; }
