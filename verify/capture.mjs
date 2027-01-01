@@ -20,10 +20,21 @@ const scenes=[
 const images={};
 try {
   for(const [file,query] of scenes){
-    await page.goto(`${origin}/index.html${query}`,{waitUntil:'load'});
-    const canvas=page.locator('canvas[data-frame-ready="true"]');
-    await canvas.waitFor({timeout:5000});
+    const cover=file==='1-cover.png';
+    await page.goto(`${origin}/index.html${query.replace('&frame=cover','')}`,{waitUntil:'load'});
+    const canvas=page.locator(cover?'canvas':'canvas[data-frame-ready="true"]');
+    if(cover){
+      await page.locator('canvas').waitFor({timeout:5000});
+      await page.evaluate(()=>window.GLASSLINE.showMatch());
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(()=>window.GLASSLINE.match().stage==='slide'&&window.GLASSLINE.match().world.tick>=180);
+      await page.keyboard.down('Space');
+      await page.waitForFunction(()=>window.GLASSLINE.match().world.tick>=220);
+    }else{
+      await canvas.waitFor({timeout:5000});
+    }
     const shot=await canvas.screenshot({type:'png'});
+    if(cover)await page.keyboard.up('Space');
     const input=await sharp(shot).png({compressionLevel:9,palette:true,quality:90,dither:0}).toBuffer();
     const {width,height}=await sharp(input).metadata();
     assert.equal(width,1280,file);assert.equal(height,800,file);

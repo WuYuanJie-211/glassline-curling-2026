@@ -9,8 +9,13 @@ page.on('console',message=>{if(message.type()==='error')consoleErrors.push(messa
 page.on('pageerror',error=>pageErrors.push(String(error)));
 page.on('request',request=>{if(!request.url().startsWith(origin+'/'))external.push(request.url());});
 page.on('requestfailed',request=>failed.push(`${request.url()} ${request.failure()?.errorText}`));
-await page.goto(`${origin}/index.html?view=match&frame=cover`,{waitUntil:'load'});
-await page.locator('[data-frame-ready]').waitFor({timeout:5000});
+await page.goto(`${origin}/index.html?view=match`,{waitUntil:'load'});
+await page.locator('canvas').waitFor({timeout:5000});
+await page.evaluate(()=>window.GLASSLINE.showMatch());
+await page.keyboard.press('Enter');
+await page.waitForFunction(()=>window.GLASSLINE.match().stage==='slide'&&window.GLASSLINE.match().world.tick>=180);
+await page.keyboard.down('Space');
+await page.waitForFunction(()=>window.GLASSLINE.match().world.tick>=220);
 checks.cover=await page.evaluate(async()=>{
   const { camera }=await import('/src/arena-render.js');
   const { projectWorldPoint }=await import('/src/camera3d.js');
@@ -23,6 +28,7 @@ checks.cover=await page.evaluate(async()=>{
   })));
   return {end:match.end,stage:match.stage,active:world.active,sweepers:stations.length,clearance,stamina:world.stamina,glaze:world.glaze.size};
 });
+await page.keyboard.up('Space');
 await page.goto(`${origin}/index.html?view=match`,{waitUntil:'networkidle'});
 checks.title=await page.title();
 checks.canvas=await page.locator('canvas').count();
@@ -76,7 +82,8 @@ assert.match(checks.title,/^GLASSLINE 3D/);
 assert.equal(checks.canvas,1);
 assert.deepEqual(checks.content,{halls:12,skips:24,calls:8});
 assert.ok(checks.cover.end===4&&checks.cover.stage==='slide'&&checks.cover.active==='red-8'&&
-  checks.cover.stamina>=75&&checks.cover.stamina<=88&&checks.cover.glaze>0);
+  checks.cover.sweepers===2&&checks.cover.clearance>=140&&checks.cover.stamina>=78&&
+  checks.cover.stamina<=92&&checks.cover.glaze>0);
 assert.equal(checks.hallScreen,'halls');assert.equal(checks.selectedHall,'st-moritz');
 assert.equal(checks.skip,'Soren Vik');assert.equal(checks.call,8);assert.equal(checks.clickedCall,1);
 assert.ok(Math.hypot(checks.aim.x-.52,checks.aim.y+.85)<.04);
